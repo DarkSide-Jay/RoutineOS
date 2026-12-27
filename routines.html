@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="professional">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoutineOS — Daily Routine Planner</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="themes.css" />
+</head>
+<body>
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+  <header class="site-header">
+    <div class="nav-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">R</span>
+        <span>RoutineOS</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html">Setup</a>
+        <a href="routines.html" class="active">Routines</a>
+        <a href="preview.html">Preview &amp; Sync</a>
+      </nav>
+      <div class="nav-controls">
+        <label class="theme-select-wrap">
+          <span>Theme</span>
+          <select data-theme-select aria-label="Select theme" onchange="applyTheme(this.value)">
+            <option value="anime">Anime (Neon Dusk)</option>
+            <option value="marvel">Heroic (Comic)</option>
+            <option value="simplistic">Simplistic (Calm)</option>
+            <option value="professional">Professional</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-badge" id="personaBadge">Persona: Student</div>
+      <h1>Your Daily Routine</h1>
+      <p>Check off tasks as you go to watch your live completion score and mascot mood react. When ready, email your score summary.</p>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+          <div>
+            <h2 style="margin-bottom:0.15rem;">Task Checklist</h2>
+            <p class="card-subtitle" style="margin:0;">Switch persona starter templates anytime.</p>
+          </div>
+          <span class="tag" id="taskCountTag">0 / 0 done</span>
+        </div>
+
+        <div class="template-chips" id="templateChips" aria-label="Load persona template"></div>
+
+        <ul class="task-list" id="taskList"></ul>
+
+        <form id="addTaskForm" style="margin-top: 1.15rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+          <div class="form-row">
+            <div class="field" style="margin-bottom:0.65rem;">
+              <label for="newTaskTitle">Add Custom Task</label>
+              <input id="newTaskTitle" type="text" placeholder="e.g., Revise Chapter 4 notes" required />
+            </div>
+            <div class="form-row" style="gap:0.6rem;">
+              <div class="field" style="margin-bottom:0.65rem;">
+                <label for="newTaskTime">Time</label>
+                <input id="newTaskTime" type="time" value="18:00" />
+              </div>
+              <div class="field" style="margin-bottom:0.65rem;">
+                <label for="newTaskCat">Tag</label>
+                <input id="newTaskCat" type="text" placeholder="Focus" value="Custom" />
+              </div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-sm">+ Add Task</button>
+            <button type="button" class="btn btn-sm" id="markAllBtn">Mark All Done</button>
+            <button type="button" class="btn btn-sm" id="resetDoneBtn">Uncheck All</button>
+          </div>
+        </form>
+      </section>
+
+      <aside style="display:flex; flex-direction:column; gap:1.1rem;">
+        <section class="card">
+          <h2>Live Routine Score</h2>
+          <p class="card-subtitle">Calculated as <code>completed / total × 100</code>.</p>
+          <div class="score-hero">
+            <div class="score-ring" id="scoreRing">
+              <div class="score-ring-inner" id="scoreValue">0%</div>
+            </div>
+            <div class="score-meta">
+              <h3 id="scoreHeadline">Just Getting Started</h3>
+              <p id="scoreSubtext">0 of 0 tasks completed</p>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="profile-mini" style="margin-bottom: 0.9rem;">
+            <div class="profile-mini-avatar" id="userAvatarBox"></div>
+            <div>
+              <div style="font-weight:700;" id="userNameBox">Guest User</div>
+              <div style="color:var(--text-muted); font-size:0.84rem;" id="userEmailBox">Set email in Setup to receive reports</div>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="emailScoreBtn" style="width:100%;">
+            Save &amp; Email My Score
+          </button>
+          <p class="field-hint" id="syncHint">Sends your routine JSON, completed count, and live score to Google Sheets + Gmail.</p>
+          <div class="btn-row" style="margin-top:0.8rem;">
+            <a href="preview.html" class="btn btn-sm" style="flex:1;">View Sync Logs</a>
+            <a href="index.html" class="btn btn-sm" style="flex:1;">Edit Profile</a>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span>RoutineOS · Thought &amp; Developed by JAYADITYA KUMAR A. · Co-coded with GEMINI</span>
+    <button type="button" class="footer-link" onclick="if(window.resetOnboardingHints) window.resetOnboardingHints();">Show guide</button>
+  </footer>
+
+  <script src="app.js"></script>
+  <script src="chibi-bg.js"></script>
+  <script src="onboarding.js"></script>
+  <script>
+    (function () {
+      const taskListEl = document.getElementById("taskList");
+      const taskCountTag = document.getElementById("taskCountTag");
+      const scoreRing = document.getElementById("scoreRing");
+      const scoreValue = document.getElementById("scoreValue");
+      const scoreHeadline = document.getElementById("scoreHeadline");
+      const scoreSubtext = document.getElementById("scoreSubtext");
+      const progressFill = document.getElementById("progressFill");
+      const templateChips = document.getElementById("templateChips");
+      const personaBadge = document.getElementById("personaBadge");
+      const userAvatarBox = document.getElementById("userAvatarBox");
+      const userNameBox = document.getElementById("userNameBox");
+      const userEmailBox = document.getElementById("userEmailBox");
+      const emailScoreBtn = document.getElementById("emailScoreBtn");
+      const syncHint = document.getElementById("syncHint");
+
+      let profile = getProfile();
+      let tasks = getTasks();
+
+      function renderProfile() {
+        profile = getProfile();
+        personaBadge.textContent = `Persona: ${profile.persona}`;
+        userAvatarBox.innerHTML = getAvatarById(profile.avatarId).svg;
+        userNameBox.textContent = profile.name || "Guest User";
+        userEmailBox.textContent = profile.email || "No email set (add in Setup)";
+        syncHint.textContent = isBackendConfigured()
+          ? "Sends to your connected Apps Script Web App and logs to Preview & Sync."
+          : "Demo mode: logs locally to Preview & Sync until BACKEND_URL is set in app.js.";
+      }
+
+      function renderTemplates() {
+        const names = Object.keys(PERSONA_TEMPLATES);
+        templateChips.innerHTML = names
+          .map(
+            (name) =>
+              `<button type="button" class="chip ${name === profile.persona ? "active" : ""}" data-persona="${escapeHtml(name)}">${escapeHtml(name)}</button>`
+          )
+          .join("");
+
+        templateChips.querySelectorAll(".chip").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            const p = chip.dataset.persona;
+            profile = saveProfile({ ...profile, persona: p });
+            tasks = loadPersonaTemplate(p);
+            renderProfile();
+            renderTemplates();
+            renderTasks();
+            showToast(`Loaded ${p} starter routine`);
+          });
+        });
+      }
+
+      function updateScoreUI() {
+        const { completed, total, score } = calculateScore(tasks);
+        taskCountTag.textContent = `${completed} / ${total} done`;
+        scoreRing.style.setProperty("--pct", score);
+        scoreValue.textContent = `${score}%`;
+        progressFill.style.width = `${score}%`;
+        scoreSubtext.textContent = `${completed} of ${total} tasks completed`;
+
+        if (score >= 100) scoreHeadline.textContent = "Perfect Day!";
+        else if (score >= 75) scoreHeadline.textContent = "Strong Momentum";
+        else if (score >= 40) scoreHeadline.textContent = "Steady Progress";
+        else scoreHeadline.textContent = "Just Getting Started";
+
+        if (typeof window.updateChibiMood === "function") {
+          window.updateChibiMood(score);
+        }
+      }
+
+      function renderTasks() {
+        if (!tasks.length) {
+          taskListEl.innerHTML = `<li class="empty-state">No tasks yet. Add one below or pick a persona template above!</li>`;
+          updateScoreUI();
+          return;
+        }
+
+        taskListEl.innerHTML = tasks
+          .map(
+            (t) => `
+            <li class="task-item ${t.done ? "done" : ""}" data-id="${escapeHtml(t.id)}">
+              <label class="task-main">
+                <input type="checkbox" ${t.done ? "checked" : ""} data-toggle="${escapeHtml(t.id)}" />
+                <div>
+                  <div class="task-title">${escapeHtml(t.title)}</div>
+                  <div class="task-meta">
+                    <span>${escapeHtml(t.time || "Anytime")}</span>
+                    <span class="tag">${escapeHtml(t.category || "Task")}</span>
+                  </div>
+                </div>
+              </label>
+              <button type="button" class="btn btn-sm btn-danger" data-delete="${escapeHtml(t.id)}" aria-label="Delete task">✕</button>
+            </li>`
+          )
+          .join("");
+
+        taskListEl.querySelectorAll("[data-toggle]").forEach((cb) => {
+          cb.addEventListener("change", () => {
+            const id = cb.dataset.toggle;
+            tasks = tasks.map((t) => (t.id === id ? { ...t, done: cb.checked } : t));
+            saveTasks(tasks);
+            renderTasks();
+          });
+        });
+
+        taskListEl.querySelectorAll("[data-delete]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.delete;
+            tasks = tasks.filter((t) => t.id !== id);
+            saveTasks(tasks);
+            renderTasks();
+          });
+        });
+
+        updateScoreUI();
+      }
+
+      document.getElementById("addTaskForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const titleEl = document.getElementById("newTaskTitle");
+        const timeEl = document.getElementById("newTaskTime");
+        const catEl = document.getElementById("newTaskCat");
+        const title = titleEl.value.trim();
+        if (!title) return;
+
+        tasks.push({
+          id: "custom-" + Date.now(),
+          title,
+          time: timeEl.value || "Anytime",
+          category: catEl.value.trim() || "Custom",
+          done: false
+        });
+        saveTasks(tasks);
+        titleEl.value = "";
+        renderTasks();
+        showToast("Task added");
+      });
+
+      document.getElementById("markAllBtn").addEventListener("click", () => {
+        tasks = tasks.map((t) => ({ ...t, done: true }));
+        saveTasks(tasks);
+        renderTasks();
+      });
+
+      document.getElementById("resetDoneBtn").addEventListener("click", () => {
+        tasks = tasks.map((t) => ({ ...t, done: false }));
+        saveTasks(tasks);
+        renderTasks();
+      });
+
+      emailScoreBtn.addEventListener("click", async () => {
+        const stats = calculateScore(tasks);
+        if (!profile.email) {
+          showToast("Add your email in Setup first to send reports!");
+          return;
+        }
+        emailScoreBtn.disabled = true;
+        emailScoreBtn.textContent = "Syncing & Emailing...";
+
+        const res = await sendToBackend({
+          type: "routine",
+          email: profile.email,
+          name: profile.name || "RoutineOS User",
+          persona: profile.persona,
+          tasks: tasks,
+          completedCount: stats.completed,
+          totalCount: stats.total,
+          routineScore: stats.score
+        });
+
+        emailScoreBtn.disabled = false;
+        emailScoreBtn.textContent = "Save & Email My Score";
+
+        if (res.mode === "sent_no_cors") {
+          showToast(`Score (${stats.score}%) dispatched to Apps Script & Gmail!`);
+          if (typeof window.updateChibiMood === "function") {
+            window.updateChibiMood(stats.score, `Score ${stats.score}% sent to ${profile.email}!`);
+          }
+        } else if (res.mode === "demo_local") {
+          showToast(`Score (${stats.score}%) saved in local sync log (Demo mode).`);
+          if (typeof window.updateChibiMood === "function") {
+            window.updateChibiMood(stats.score, `Saved ${stats.score}% locally—check Preview & Sync!`);
+          }
+        } else {
+          showToast("Sync failed—saved to Preview & Sync for retry.");
+        }
+      });
+
+      renderProfile();
+      renderTemplates();
+      renderTasks();
+    })();
+  </script>
+</body>
+</html>

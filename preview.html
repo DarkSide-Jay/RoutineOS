@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="professional">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoutineOS — Preview &amp; Sync Logs</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="themes.css" />
+</head>
+<body>
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+  <header class="site-header">
+    <div class="nav-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">R</span>
+        <span>RoutineOS</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html">Setup</a>
+        <a href="routines.html">Routines</a>
+        <a href="preview.html" class="active">Preview &amp; Sync</a>
+      </nav>
+      <div class="nav-controls">
+        <label class="theme-select-wrap">
+          <span>Theme</span>
+          <select data-theme-select aria-label="Select theme" onchange="applyTheme(this.value)">
+            <option value="anime">Anime (Neon Dusk)</option>
+            <option value="marvel">Heroic (Comic)</option>
+            <option value="simplistic">Simplistic (Calm)</option>
+            <option value="professional">Professional</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-badge">Offline Cache &amp; Stage Fallback</div>
+      <h1>Preview &amp; Sync Logs</h1>
+      <p>Inspect your live profile, current payload sent to Google Apps Script, and cached sync attempts—ideal for verifying before sharing the URL.</p>
+    </section>
+
+    <div class="grid-3" style="margin-bottom: 1.25rem;">
+      <div class="card stat-tile">
+        <div class="stat-label">Backend Mode</div>
+        <div style="margin-top:0.35rem;" id="modeBadge"></div>
+      </div>
+      <div class="card stat-tile">
+        <div class="stat-label">Current Score</div>
+        <div class="stat-value" id="currentScore">0%</div>
+      </div>
+      <div class="card stat-tile">
+        <div class="stat-label">Cached Sync Entries</div>
+        <div class="stat-value" id="logCount">0</div>
+      </div>
+    </div>
+
+    <section class="card" style="margin-bottom: 1.25rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.8rem;">
+        <div>
+          <h2 style="margin-bottom:0.15rem;">Sync Attempts Log</h2>
+          <p class="card-subtitle" style="margin:0;">Every profile save and score email attempt is recorded in <code>localStorage</code>.</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm btn-primary" id="retryBtn">Retry Latest Sync</button>
+          <button type="button" class="btn btn-sm" id="exportBtn">Export JSON</button>
+          <button type="button" class="btn btn-sm btn-danger" id="clearLogsBtn">Clear Logs</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Type</th>
+              <th>Email</th>
+              <th>Score</th>
+              <th>Status</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody id="logsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Live Payload Inspector</h2>
+      <p class="card-subtitle">Exact JSON sent as <code>payload=&lt;JSON&gt;</code> (<code>application/x-www-form-urlencoded</code>) to <code>backend/Code.gs</code>.</p>
+      <pre class="code-box" id="payloadBox"></pre>
+      <p class="field-hint">Tip: Check the live URL in an incognito window to verify the first-time pill strip and preloaded starter routine.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>RoutineOS · Thought &amp; Developed by JAYADITYA KUMAR A. · Co-coded with GEMINI</span>
+    <button type="button" class="footer-link" onclick="if(window.resetOnboardingHints) window.resetOnboardingHints();">Show guide</button>
+  </footer>
+
+  <script src="app.js"></script>
+  <script src="chibi-bg.js"></script>
+  <script src="onboarding.js"></script>
+  <script>
+    (function () {
+      const modeBadge = document.getElementById("modeBadge");
+      const currentScore = document.getElementById("currentScore");
+      const logCount = document.getElementById("logCount");
+      const logsTableBody = document.getElementById("logsTableBody");
+      const payloadBox = document.getElementById("payloadBox");
+
+      function buildCurrentPayload() {
+        const p = getProfile();
+        const tasks = getTasks();
+        const stats = calculateScore(tasks);
+        return {
+          type: "routine",
+          userId: p.userId,
+          email: p.email || "(not set)",
+          name: p.name || "Guest User",
+          persona: p.persona,
+          completedCount: stats.completed,
+          totalCount: stats.total,
+          routineScore: stats.score,
+          tasks
+        };
+      }
+
+      function statusBadgeHtml(status) {
+        if (status === "sent_no_cors") return `<span class="status-badge live">● Sent</span>`;
+        if (status === "demo_local") return `<span class="status-badge demo">● Demo Local</span>`;
+        return `<span class="status-badge err">● Error</span>`;
+      }
+
+      function render() {
+        const tasks = getTasks();
+        const stats = calculateScore(tasks);
+        const logs = getSyncLogs();
+
+        modeBadge.innerHTML = isBackendConfigured()
+          ? `<span class="status-badge live">● Live Apps Script</span>`
+          : `<span class="status-badge demo">● Local Demo Mode</span>`;
+        currentScore.textContent = `${stats.score}%`;
+        logCount.textContent = logs.length;
+        payloadBox.textContent = JSON.stringify(buildCurrentPayload(), null, 2);
+
+        if (!logs.length) {
+          logsTableBody.innerHTML = `<tr><td colspan="6" class="empty-state">No sync attempts logged yet. Save your profile or click "Save &amp; Email My Score" on Routines.</td></tr>`;
+          return;
+        }
+
+        logsTableBody.innerHTML = logs
+          .map(
+            (log) => `
+            <tr>
+              <td>${escapeHtml(new Date(log.timestamp).toLocaleString())}</td>
+              <td><span class="tag">${escapeHtml(log.type || "sync")}</span></td>
+              <td>${escapeHtml(log.email || "-")}</td>
+              <td>${escapeHtml(log.score ?? "-")}${typeof log.score === "number" ? "%" : ""}</td>
+              <td>${statusBadgeHtml(log.status)}</td>
+              <td style="color:var(--text-muted);">${escapeHtml(log.note || "")}</td>
+            </tr>`
+          )
+          .join("");
+      }
+
+      document.getElementById("retryBtn").addEventListener("click", async () => {
+        const payload = buildCurrentPayload();
+        const res = await sendToBackend(payload);
+        render();
+        showToast(res.mode === "sent_no_cors" ? "Retry dispatched!" : "Logged locally (Demo mode)");
+      });
+
+      document.getElementById("exportBtn").addEventListener("click", () => {
+        const data = {
+          profile: getProfile(),
+          tasks: getTasks(),
+          logs: getSyncLogs(),
+          theme: getTheme(),
+          exportedAt: new Date().toISOString()
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "routineos-backup.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Backup JSON downloaded");
+      });
+
+      document.getElementById("clearLogsBtn").addEventListener("click", () => {
+        clearSyncLogs();
+        render();
+        showToast("Sync logs cleared");
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
