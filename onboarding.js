@@ -1,59 +1,10 @@
-/**
- * RoutineOS — First-Time User Onboarding Pill Strip
- * Prepends a dismissible 3-step guide into main.container.
- */
-(function () {
-  const DISMISS_KEY = "routineos_hints_dismissed_v1";
-
-  function getCurrentPage() {
-    const p = (window.location.pathname || "").toLowerCase();
-    if (p.includes("routines")) return "routines";
-    if (p.includes("preview")) return "preview";
-    return "index";
-  }
-
-  function renderStrip() {
-    if (localStorage.getItem(DISMISS_KEY) === "true") return;
-    const container = document.querySelector("main.container");
-    if (!container || container.querySelector(".onboarding-strip")) return;
-
-    const current = getCurrentPage();
-    const profile = typeof getProfile === "function" ? getProfile() : {};
-    const hasProfile = Boolean(profile.name && profile.email);
-    const logs = typeof getSyncLogs === "function" ? getSyncLogs() : [];
-
-    const strip = document.createElement("div");
-    strip.className = "onboarding-strip";
-    strip.setAttribute("role", "region");
-    strip.setAttribute("aria-label", "Quick start steps");
-    strip.innerHTML = `
-      <div class="onboarding-pills">
-        <a href="index.html" class="step-pill ${current === "index" ? "current" : ""} ${hasProfile ? "done" : ""}">
-          1. Name &amp; Email
-        </a>
-        <span class="onboarding-arrow" aria-hidden="true">→</span>
-        <a href="routines.html" class="step-pill ${current === "routines" ? "current" : ""}">
-          2. Theme &amp; Persona
-        </a>
-        <span class="onboarding-arrow" aria-hidden="true">→</span>
-        <a href="preview.html" class="step-pill ${current === "preview" ? "current" : ""} ${logs.length ? "done" : ""}">
-          3. Email Score
-        </a>
-      </div>
-      <button type="button" class="onboarding-dismiss" id="dismissOnboardingBtn">Got it</button>
-    `;
-
-    container.prepend(strip);
-    document.getElementById("dismissOnboardingBtn").addEventListener("click", () => {
-      localStorage.setItem(DISMISS_KEY, "true");
-      strip.remove();
-    });
-  }
-
-  window.resetOnboardingHints = function () {
-    localStorage.removeItem(DISMISS_KEY);
-    renderStrip();
-  };
-
-  document.addEventListener("DOMContentLoaded", renderStrip);
-})();
+document.addEventListener("DOMContentLoaded", () => {
+  const k = "routineos_tips_hidden_v2";
+  if (localStorage.getItem(k) === "1") return;
+  const main = document.querySelector("main.container");
+  if (!main || document.getElementById("tipStrip")) return;
+  const d = document.createElement("div"); d.id = "tipStrip"; d.className = "hint-strip";
+  d.innerHTML = `<span class="hint-pill">1. Profile & PFP (<=5MB)</span><span class="hint-pill">2. Theme & Wallpaper</span><span class="hint-pill">3. Role To-Dos & Email Score</span><button type="button" class="hint-dismiss" id="hideTips">Hide</button>`;
+  main.prepend(d);
+  document.getElementById("hideTips").onclick = () => { localStorage.setItem(k, "1"); d.remove(); };
+});

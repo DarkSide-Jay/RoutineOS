@@ -1,282 +1,50 @@
-<!DOCTYPE html>
-<html lang="en" data-theme="professional">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RoutineOS — Profile &amp; Theme Setup</title>
-  <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="themes.css" />
-</head>
-<body>
-  <canvas id="bgCanvas" aria-hidden="true"></canvas>
-
-  <header class="site-header">
-    <div class="nav-inner">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">R</span>
-        <span>RoutineOS</span>
-      </a>
-      <nav class="nav-links" aria-label="Primary">
-        <a href="index.html" class="active">Setup</a>
-        <a href="routines.html">Routines</a>
-        <a href="preview.html">Preview &amp; Sync</a>
-      </nav>
-      <div class="nav-controls">
-        <label class="theme-select-wrap">
-          <span>Theme</span>
-          <select data-theme-select aria-label="Select theme" onchange="applyTheme(this.value)">
-            <option value="anime">Anime (Neon Dusk)</option>
-            <option value="marvel">Heroic (Comic)</option>
-            <option value="simplistic">Simplistic (Calm)</option>
-            <option value="professional">Professional</option>
-          </select>
-        </label>
-      </div>
-    </div>
-  </header>
-
-  <main class="container">
-    <section class="credits-card" aria-label="Project Credits">
-      <div class="credits-identity">
-        <img
-          src="assets/creator.jpg"
-          alt="Jayaditya Kumar A."
-          class="credits-photo"
-        />
-        <div>
-          <div class="credits-kicker">Credits</div>
-          <h2 class="credits-name">JAYADITYA KUMAR A.</h2>
-          <div class="credits-roles">
-            <span class="credit-pill"><span class="muted">Thought by</span> Jayaditya Kumar A.</span>
-            <span class="credit-pill"><span class="muted">Developed by</span> Jayaditya Kumar A.</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="gemini-badge" title="Co-coded with Gemini">
-        <span class="co-label">Co-coded with</span>
-        <svg class="gemini-logo" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <defs>
-            <linearGradient id="geminiSparkGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#4285F4" />
-              <stop offset="50%" stop-color="#9B72CB" />
-              <stop offset="100%" stop-color="#D96570" />
-            </linearGradient>
-          </defs>
-          <path d="M14 1C14 8.1797 19.8203 14 27 14C19.8203 14 14 19.8203 14 27C14 19.8203 8.1797 14 1 14C8.1797 14 14 8.1797 14 1Z" fill="url(#geminiSparkGrad)" />
-        </svg>
-        <span>GEMINI</span>
-      </div>
-    </section>
-
-    <section class="hero">
-      <div class="hero-badge">Multi-Persona Routine Planner</div>
-      <h1>Build your daily routine, track your score, email yourself the report.</h1>
-      <p>
-        Set up your profile once, pick a persona template and theme, then check off tasks to watch your live score update—with offline caching and Google Sheets + Gmail sync.
-      </p>
-    </section>
-
-    <div class="grid-2">
-      <section class="card">
-        <h2>1. Your Profile</h2>
-        <p class="card-subtitle">Saved locally in your browser and synced to Google Sheets when connected.</p>
-
-        <form id="profileForm">
-          <div class="form-row">
-            <div class="field">
-              <label for="userName">Name</label>
-              <input id="userName" name="name" type="text" placeholder="e.g., Aarav Sharma" required />
-            </div>
-            <div class="field">
-              <label for="userEmail">Email</label>
-              <input id="userEmail" name="email" type="email" placeholder="you@example.com" required />
-              <p class="field-hint">Used to deliver your HTML routine score report.</p>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="field">
-              <label for="personaSelect">Persona</label>
-              <select id="personaSelect" name="persona">
-                <option value="Student">Student</option>
-                <option value="Homemaker">Homemaker</option>
-                <option value="Elderly Care">Elderly Care</option>
-                <option value="Businessperson">Businessperson</option>
-                <option value="All-Rounder">All-Rounder</option>
-              </select>
-              <p class="field-hint">Preloads a realistic starter routine you can customize.</p>
-            </div>
-            <div class="field">
-              <label for="workType">Work / Focus Type</label>
-              <input id="workType" name="workType" type="text" placeholder="e.g., Board Exam Prep, Remote Ops" />
-            </div>
-          </div>
-
-          <div class="field">
-            <label>Choose an Avatar</label>
-            <div class="avatar-grid" id="avatarGrid" role="radiogroup" aria-label="Avatar catalog"></div>
-            <p class="field-hint">Pick any original SVG badge—stored as your Avatar_ID.</p>
-          </div>
-
-          <div class="btn-row">
-            <button type="submit" class="btn btn-primary" id="saveProfileBtn">Save Profile &amp; Open Routines →</button>
-            <a href="routines.html" class="btn">Skip to Starter Routine</a>
-          </div>
-          <p class="field-hint" id="backendHint"></p>
-        </form>
-      </section>
-
-      <aside class="card">
-        <h2>Live Preview</h2>
-        <p class="card-subtitle">How your identity appears across RoutineOS.</p>
-
-        <div class="profile-mini" style="margin-bottom: 1rem;">
-          <div class="profile-mini-avatar" id="previewAvatar"></div>
-          <div>
-            <div style="font-weight: 700; font-size: 1.05rem;" id="previewName">Guest User</div>
-            <div style="color: var(--text-muted); font-size: 0.85rem;" id="previewMeta">Student · Not synced yet</div>
-          </div>
-        </div>
-
-        <div class="stat-tile" style="margin-bottom: 0.75rem;">
-          <div class="stat-label">Backend Status</div>
-          <div style="margin-top: 0.35rem;" id="backendBadge"></div>
-        </div>
-
-        <div class="stat-tile" style="margin-bottom: 0.75rem;">
-          <div class="stat-label">Starter Tasks Ready</div>
-          <div class="stat-value" id="starterCount">5</div>
-          <p class="field-hint">Preloaded automatically so the app works immediately.</p>
-        </div>
-
-        <div class="stat-tile">
-          <div class="stat-label">Saved Theme</div>
-          <div style="font-weight: 700; margin-top: 0.25rem; text-transform: capitalize;" id="themeReadout">professional</div>
-          <p class="field-hint">Switch between Anime, Heroic, Simplistic, and Professional in the top bar.</p>
-        </div>
-      </aside>
-    </div>
-  </main>
-
-  <footer class="site-footer">
-    <span>RoutineOS · Thought &amp; Developed by JAYADITYA KUMAR A. · Co-coded with GEMINI</span>
-    <button type="button" class="footer-link" onclick="if(window.resetOnboardingHints) window.resetOnboardingHints();">Show guide</button>
-  </footer>
-
-  <script src="app.js"></script>
-  <script src="chibi-bg.js"></script>
-  <script src="onboarding.js"></script>
-  <script>
-    (function () {
-      const form = document.getElementById("profileForm");
-      const nameInput = document.getElementById("userName");
-      const emailInput = document.getElementById("userEmail");
-      const personaSelect = document.getElementById("personaSelect");
-      const workTypeInput = document.getElementById("workType");
-      const avatarGrid = document.getElementById("avatarGrid");
-      const previewAvatar = document.getElementById("previewAvatar");
-      const previewName = document.getElementById("previewName");
-      const previewMeta = document.getElementById("previewMeta");
-      const backendBadge = document.getElementById("backendBadge");
-      const backendHint = document.getElementById("backendHint");
-      const starterCount = document.getElementById("starterCount");
-      const themeReadout = document.getElementById("themeReadout");
-
-      let currentProfile = getProfile();
-      let selectedAvatar = currentProfile.avatarId || "astro";
-
-      function renderAvatars() {
-        avatarGrid.innerHTML = AVATARS.map(
-          (a) => `
-          <button type="button" class="avatar-option ${a.id === selectedAvatar ? "selected" : ""}" data-avatar="${a.id}" role="radio" aria-checked="${a.id === selectedAvatar}">
-            ${a.svg}
-            <span>${escapeHtml(a.label)}</span>
-          </button>`
-        ).join("");
-
-        avatarGrid.querySelectorAll(".avatar-option").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            selectedAvatar = btn.dataset.avatar;
-            renderAvatars();
-            updatePreview();
-          });
-        });
-      }
-
-      function updatePreview() {
-        const av = getAvatarById(selectedAvatar);
-        previewAvatar.innerHTML = av.svg;
-        previewName.textContent = nameInput.value.trim() || "Guest User";
-        previewMeta.textContent = `${personaSelect.value} · ${emailInput.value.trim() || "No email yet"}`;
-        starterCount.textContent = (PERSONA_TEMPLATES[personaSelect.value] || []).length;
-        themeReadout.textContent = getTheme();
-      }
-
-      function updateBackendBadge() {
-        if (isBackendConfigured()) {
-          backendBadge.innerHTML = `<span class="status-badge live">● Live Apps Script Connected</span>`;
-          backendHint.textContent = "Profile updates will sync directly to the Users tab in Google Sheets.";
-        } else {
-          backendBadge.innerHTML = `<span class="status-badge demo">● Local Demo Mode</span>`;
-          backendHint.textContent = "BACKEND_URL in app.js is still a placeholder—saves work locally and log to Preview & Sync.";
-        }
-      }
-
-      // Hydrate form
-      nameInput.value = currentProfile.name || "";
-      emailInput.value = currentProfile.email || "";
-      personaSelect.value = currentProfile.persona || "Student";
-      workTypeInput.value = currentProfile.workType || "";
-      renderAvatars();
-      updatePreview();
-      updateBackendBadge();
-
-      [nameInput, emailInput, personaSelect, workTypeInput].forEach((el) => {
-        el.addEventListener("input", updatePreview);
-        el.addEventListener("change", updatePreview);
-      });
-      window.addEventListener("routineos:themechange", updatePreview);
-
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const prevPersona = currentProfile.persona;
-        const saved = saveProfile({
-          userId: currentProfile.userId,
-          name: nameInput.value,
-          email: emailInput.value,
-          avatarId: selectedAvatar,
-          persona: personaSelect.value,
-          workType: workTypeInput.value
-        });
-        currentProfile = saved;
-
-        if (saved.persona !== prevPersona) {
-          loadPersonaTemplate(saved.persona);
-        }
-
-        const btn = document.getElementById("saveProfileBtn");
-        btn.disabled = true;
-        btn.textContent = "Saving...";
-
-        const res = await sendToBackend({
-          type: "user",
-          userId: saved.userId,
-          name: saved.name,
-          email: saved.email,
-          avatarId: saved.avatarId,
-          persona: saved.persona,
-          workType: saved.workType
-        });
-
-        btn.disabled = false;
-        btn.textContent = "Save Profile & Open Routines →";
-        showToast(res.mode === "sent_no_cors" ? "Profile synced! Opening routines..." : "Profile saved locally! Opening routines...");
-        setTimeout(() => {
-          window.location.href = "routines.html";
-        }, 450);
-      });
-    })();
-  </script>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>RoutineOS · Profile & Theme</title><link rel="stylesheet" href="style.css"/><link rel="stylesheet" href="themes.css"/></head><body>
+<nav class="nav"><div class="brand">RoutineOS</div><div class="nav-links"><a class="active" href="index.html">Profile</a><a href="routines.html">Routines</a><a href="preview.html">Digest</a><a href="credits.html">Credits</a><a id="companionLink" class="btn secondary" href="#">ContextVault DB</a></div></nav>
+<main class="container"><div class="grid-2">
+<section class="card"><h2>Profile & Custom PFP</h2><p class="muted">No password required. Custom photos must be 5 MB or smaller.</p>
+<div class="field"><label>Name</label><input id="nameInput" placeholder="Your name"/></div>
+<div class="field"><label>Email (for Routine Score & Reward)</label><input id="emailInput" type="email" placeholder="you@example.com"/></div>
+<div class="field"><label>Avatar Catalog</label><div id="avatarGrid" class="avatar-grid"></div></div>
+<div class="field"><label>Custom Photo Upload (max 5 MB)</label><input id="pfpFile" type="file" accept="image/*"/><div style="display:flex;align-items:center;gap:10px;margin-top:8px;"><img id="pfpPreview" class="pfp-preview" alt="Profile preview"/><span id="pfpMeta" class="muted">Using catalog avatar</span></div></div>
+<div class="btn-row"><button id="saveBtn" class="btn">Save & Open Routines</button></div><div id="status" class="status"></div></section>
+<section class="card"><h2>Theme, Wallpaper & SFX</h2><p class="muted">Selecting a theme plays a matching Web Audio cue.</p>
+<div class="field"><label>Theme</label><select id="themeSelect"><option value="simplistic">Simplistic</option><option value="anime">Anime</option><option value="marvel">Marvel-Inspired HUD</option><option value="cafe">Cafe Inspo</option><option value="professional">Professional</option></select></div>
+<div class="field"><label>Wallpaper</label><select id="wallpaperSelect"><option value="minimal">Minimal Dark</option><option value="anime">Anime Skyline</option><option value="cafe">Warm Cafe</option><option value="marvel">Crimson Tactical</option><option value="none">None</option></select></div>
+<div class="field"><label>Persona</label><div id="personaRow" class="persona-row"></div></div>
+<div class="field"><label>Work Type</label><select id="workSelect"></select></div>
+<div class="btn-row"><button id="muteBtn" class="btn secondary" type="button">Mute SFX</button></div></section>
+</div></main>
+<script src="audio.js"></script><script src="app.js"></script><script src="chibi-bg.js"></script><script src="onboarding.js"></script>
+<script>
+const s = loadState();
+const nameInput = document.getElementById("nameInput"), emailInput = document.getElementById("emailInput");
+const themeSelect = document.getElementById("themeSelect"), wallpaperSelect = document.getElementById("wallpaperSelect");
+const workSelect = document.getElementById("workSelect"), pfpPreview = document.getElementById("pfpPreview");
+nameInput.value = s.name; emailInput.value = s.email; themeSelect.value = s.theme; wallpaperSelect.value = s.wallpaper;
+function syncPfp() {
+  const av = AVATARS.find(a => a.id === s.avatarId) || AVATARS[0];
+  if (s.customPfpData) { pfpPreview.src = s.customPfpData; document.getElementById("pfpMeta").textContent = s.customPfpName || "Custom PFP"; }
+  else { pfpPreview.src = "data:image/svg+xml;utf8," + encodeURIComponent(avatarSvg(av, 56)); document.getElementById("pfpMeta").textContent = "Catalog avatar"; }
+}
+document.getElementById("avatarGrid").innerHTML = AVATARS.map(a => `<button type="button" class="avatar-btn ${a.id===s.avatarId?"selected":""}" data-id="${a.id}">${avatarSvg(a)}</button>`).join("");
+document.querySelectorAll(".avatar-btn").forEach(b => b.onclick = () => { s.avatarId = b.dataset.id; s.customPfpData = ""; saveState(s); document.querySelectorAll(".avatar-btn").forEach(x=>x.classList.remove("selected")); b.classList.add("selected"); syncPfp(); });
+document.getElementById("pfpFile").onchange = async (e) => {
+  try { const dataUrl = await validateAndReadPhoto(e.target.files[0]); s.customPfpData = dataUrl; s.customPfpName = e.target.files[0].name; saveState(s); syncPfp(); document.getElementById("status").textContent = "Custom PFP loaded (<=5 MB)."; }
+  catch (err) { document.getElementById("status").textContent = err.message; e.target.value = ""; }
+};
+function renderPersonas() {
+  document.getElementById("personaRow").innerHTML = Object.keys(PERSONAS).map(p => `<button type="button" class="chip ${p===s.persona?"active":""}" data-p="${p}">${p}</button>`).join("");
+  document.querySelectorAll(".chip").forEach(b => b.onclick = () => { s.persona = b.dataset.p; s.workType = PERSONAS[s.persona].workTypes[0]; s.tasks = structuredClone(PERSONAS[s.persona].tasks); saveState(s); renderPersonas(); renderWork(); });
+}
+function renderWork() { const list = PERSONAS[s.persona].workTypes; workSelect.innerHTML = list.map(w => `<option ${w===s.workType?"selected":""}>${w}</option>`).join(""); }
+themeSelect.onchange = () => applyAppearance(themeSelect.value, wallpaperSelect.value, true);
+wallpaperSelect.onchange = () => applyAppearance(themeSelect.value, wallpaperSelect.value, false);
+workSelect.onchange = () => { s.workType = workSelect.value; saveState(s); };
+document.getElementById("muteBtn").onclick = (e) => { const m = !AudioFX.isMuted(); AudioFX.setMuted(m); e.target.textContent = m ? "Unmute SFX" : "Mute SFX"; };
+document.getElementById("saveBtn").onclick = async () => {
+  s.name = nameInput.value.trim() || "Guest"; s.email = emailInput.value.trim(); s.theme = themeSelect.value; s.wallpaper = wallpaperSelect.value; saveState(s);
+  await sendGatewayPayload({ action: "save_profile", name: s.name, email: s.email, avatar: s.avatarId, customPfpRef: s.customPfpData ? "custom-local" : "", theme: s.theme, wallpaper: s.wallpaper, persona: s.persona, workType: s.workType });
+  location.href = "routines.html";
+};
+renderPersonas(); renderWork(); syncPfp();
+</script></body></html>

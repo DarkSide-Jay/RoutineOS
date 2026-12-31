@@ -1,340 +1,132 @@
-/**
- * RoutineOS — Shared Application Logic
- * Storage: localStorage for instant offline/stage fallback.
- * Backend: Google Apps Script Web App via x-www-form-urlencoded (no-cors).
- */
-
-const BACKEND_URL = "https://script.google.com/macros/s/AKfycbzrrF8ukrChsna9dS9m_4IuTnBZoq6NXNx0KRyg1qmzPwgDM9j-PoAot6imtgJUsv3zdw/exec";
-
-const STORAGE_KEYS = {
-  profile: "routineos_profile_v1",
-  tasks: "routineos_tasks_v1",
-  logs: "routineos_sync_logs_v1",
-  theme: "routineos_theme_v1",
-  hintsDismissed: "routineos_hints_dismissed_v1"
+const SUITE_CONFIG = {
+  // Replace with your deployed Google Apps Script /exec URL (consumer UI hides internal DB IDs)
+  GATEWAY_URL: "REPLACE_WITH_GATEWAY_EXEC_URL",
+  // Replace with your second website URL (ContextVault) when deployed
+  COMPANION_URL: "REPLACE_WITH_SECOND_WEBSITE_URL",
+  COMPANION_LABEL: "ContextVault DB",
+  MAX_PHOTO_BYTES: 5 * 1024 * 1024
 };
-
-const VALID_THEMES = ["anime", "marvel", "simplistic", "professional"];
-
+const STORAGE_KEY = "routineos_consumer_v2";
+const THEMES = ["simplistic", "anime", "marvel", "cafe", "professional"];
+const WALLPAPERS = {
+  none: "none",
+  anime: "linear-gradient(180deg, rgba(10,7,24,0.74), rgba(10,7,24,0.94)), radial-gradient(circle at 20% 20%, rgba(34,211,238,0.30), transparent 48%)",
+  cafe: "linear-gradient(180deg, rgba(24,16,11,0.74), rgba(24,16,11,0.94)), radial-gradient(circle at 75% 15%, rgba(245,158,11,0.28), transparent 48%)",
+  marvel: "linear-gradient(180deg, rgba(18,8,10,0.78), rgba(18,8,10,0.95)), radial-gradient(circle at 50% 10%, rgba(220,38,38,0.30), transparent 48%)",
+  minimal: "linear-gradient(180deg, rgba(9,11,15,0.88), rgba(9,11,15,0.98))"
+};
+const PERSONAS = {
+  "Student": { workTypes: ["Exam & Board Prep", "Commerce & CA Track", "AI & Coding Labs"], tasks: [
+    { id: "s1", title: "Deep-focus concept block", time: "07:30", done: true, emergencyMin: 0 },
+    { id: "s2", title: "Practice set & error log", time: "16:30", done: false, emergencyMin: 30 },
+    { id: "s3", title: "Active recall review", time: "21:00", done: false, emergencyMin: 0 }
+  ]},
+  "Homemaker": { workTypes: ["Pantry & Meal Ops", "Budget & Bills", "Family Care"], tasks: [
+    { id: "h1", title: "Expiry & stock scan", time: "07:30", done: true, emergencyMin: 0 },
+    { id: "h2", title: "Batch cooking & prep", time: "10:30", done: false, emergencyMin: 60 },
+    { id: "h3", title: "Evening reset", time: "20:30", done: false, emergencyMin: 0 }
+  ]},
+  "Elderly Care": { workTypes: ["Vitals & Hydration", "Medication Rhythm", "Low-Strain Day"], tasks: [
+    { id: "e1", title: "Morning water & vitals", time: "07:15", done: true, emergencyMin: 15 },
+    { id: "e2", title: "Midday medication check", time: "13:00", done: false, emergencyMin: 15 },
+    { id: "e3", title: "Caregiver check-in", time: "21:00", done: false, emergencyMin: 0 }
+  ]},
+  "Businessperson": { workTypes: ["Retail & Stock", "Client Follow-Ups", "Cashflow Close"], tasks: [
+    { id: "b1", title: "Opening cash & ledger", time: "09:00", done: true, emergencyMin: 0 },
+    { id: "b2", title: "Priority follow-ups", time: "15:00", done: false, emergencyMin: 30 },
+    { id: "b3", title: "Daily margin closeout", time: "20:00", done: false, emergencyMin: 0 }
+  ]},
+  "All-Rounder": { workTypes: ["Hybrid Builder", "Ops + Study", "Balanced Sprint"], tasks: [
+    { id: "a1", title: "High-leverage ship block", time: "08:00", done: true, emergencyMin: 0 },
+    { id: "a2", title: "Movement & reset", time: "17:30", done: false, emergencyMin: 30 },
+    { id: "a3", title: "Digest & wrap-up", time: "22:00", done: false, emergencyMin: 0 }
+  ]}
+};
 const AVATARS = [
-  {
-    id: "astro",
-    label: "Star Explorer",
-    svg: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="32" cy="32" r="28" fill="#1e293b" stroke="currentColor" stroke-width="2.5"/>
-      <rect x="18" y="20" width="28" height="22" rx="11" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
-      <ellipse cx="27" cy="31" rx="3" ry="3.5" fill="#38bdf8"/>
-      <ellipse cx="37" cy="31" rx="3" ry="3.5" fill="#38bdf8"/>
-      <path d="M26 48h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-      <circle cx="46" cy="18" r="3" fill="#facc15"/>
-    </svg>`
-  },
-  {
-    id: "scholar",
-    label: "Scholar",
-    svg: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="32" cy="32" r="28" fill="#1e1b4b" stroke="currentColor" stroke-width="2.5"/>
-      <circle cx="32" cy="33" r="14" fill="#fde68a"/>
-      <path d="M16 25l16-8 16 8-16 7-16-7z" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
-      <circle cx="27" cy="33" r="2.2" fill="#0f172a"/>
-      <circle cx="37" cy="33" r="2.2" fill="#0f172a"/>
-      <path d="M28 40c2 2 6 2 8 0" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
-    </svg>`
-  },
-  {
-    id: "zen",
-    label: "Zen Guide",
-    svg: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="32" cy="32" r="28" fill="#064e3b" stroke="currentColor" stroke-width="2.5"/>
-      <circle cx="32" cy="32" r="14" fill="#fef3c7"/>
-      <path d="M24 31c1.5-2 4.5-2 6 0M34 31c1.5-2 4.5-2 6 0" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M28 39c2 1.8 6 1.8 8 0" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
-      <path d="M32 10c4 5-4 5 0 10" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/>
-    </svg>`
-  },
-  {
-    id: "builder",
-    label: "Builder",
-    svg: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="32" cy="32" r="28" fill="#3b0764" stroke="currentColor" stroke-width="2.5"/>
-      <rect x="20" y="21" width="24" height="22" rx="8" fill="#e2e8f0"/>
-      <rect x="22" y="27" width="20" height="7" rx="3.5" fill="#0f172a"/>
-      <circle cx="28" cy="30.5" r="2" fill="#fb7185"/>
-      <circle cx="36" cy="30.5" r="2" fill="#fb7185"/>
-      <path d="M27 38h10" stroke="#475569" stroke-width="2.2" stroke-linecap="round"/>
-    </svg>`
-  },
-  {
-    id: "creator",
-    label: "Creator",
-    svg: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="32" cy="32" r="28" fill="#172554" stroke="currentColor" stroke-width="2.5"/>
-      <circle cx="32" cy="32" r="14" fill="#fed7aa"/>
-      <path d="M18 28c2-12 26-12 28 0" fill="#ff4f9a"/>
-      <circle cx="27" cy="33" r="2.2" fill="#0f172a"/>
-      <circle cx="37" cy="33" r="2.2" fill="#0f172a"/>
-      <path d="M29 39c1.5 1.8 4.5 1.8 6 0" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
-    </svg>`
-  },
-  {
-    id: "guardian",
-    label: "Guardian",
-    svg: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="32" cy="32" r="28" fill="#450a0a" stroke="currentColor" stroke-width="2.5"/>
-      <path d="M32 14l14 6v12c0 9-6 15-14 18-8-3-14-9-14-18V20l14-6z" fill="#f59e0b" fill-opacity="0.22" stroke="#f59e0b" stroke-width="2"/>
-      <circle cx="27" cy="31" r="2.2" fill="#fef08a"/>
-      <circle cx="37" cy="31" r="2.2" fill="#fef08a"/>
-      <path d="M28 38h8" stroke="#fef08a" stroke-width="2" stroke-linecap="round"/>
-    </svg>`
-  }
+  { id: "av1", bg: "#0ea5e9", fg: "#04121c", label: "JK" },
+  { id: "av2", bg: "#10b981", fg: "#041710", label: "AI" },
+  { id: "av3", bg: "#f59e0b", fg: "#1c1203", label: "OS" },
+  { id: "av4", bg: "#8b5cf6", fg: "#f5f3ff", label: "ED" },
+  { id: "av5", bg: "#ec4899", fg: "#fdf2f8", label: "HM" },
+  { id: "av6", bg: "#64748b", fg: "#f8fafc", label: "BZ" }
 ];
-
-const PERSONA_TEMPLATES = {
-  Student: [
-    { id: "t1", title: "Morning Maths / Science Revision", time: "06:30", category: "Focus", done: true },
-    { id: "t2", title: "Attend School / Live Classes", time: "08:00", category: "Core", done: false },
-    { id: "t3", title: "Practice 2 Previous-Year Questions", time: "17:00", category: "Exam Prep", done: false },
-    { id: "t4", title: "Short Break + Hydration Walk", time: "18:30", category: "Health", done: false },
-    { id: "t5", title: "Nightly Desk Reset & Plan Tomorrow", time: "21:15", category: "Habit", done: false }
-  ],
-  Homemaker: [
-    { id: "h1", title: "Morning Tea & Quiet 10-Min Stretch", time: "06:30", category: "Self-Care", done: true },
-    { id: "h2", title: "Breakfast & Kitchen Reset", time: "08:00", category: "Home", done: false },
-    { id: "h3", title: "Errands / Grocery Inventory Check", time: "11:00", category: "Planning", done: false },
-    { id: "h4", title: "Evening Meal Prep", time: "18:00", category: "Home", done: false },
-    { id: "h5", title: "Unwind Read or Family Time", time: "21:00", category: "Rest", done: false }
-  ],
-  "Elderly Care": [
-    { id: "e1", title: "Morning Medication & Water", time: "07:30", category: "Health", done: true },
-    { id: "e2", title: "Light Mobility Walk (15 min)", time: "08:30", category: "Movement", done: false },
-    { id: "e3", title: "Check-In Call with Family", time: "11:30", category: "Social", done: false },
-    { id: "e4", title: "Afternoon BP / Vitals Log", time: "16:00", category: "Health", done: false },
-    { id: "e5", title: "Evening Medication & Warm Dinner", time: "20:00", category: "Care", done: false }
-  ],
-  Businessperson: [
-    { id: "b1", title: "Top 3 Priorities & Inbox Triage", time: "08:30", category: "Strategy", done: true },
-    { id: "b2", title: "Deep Work Block (No Meetings)", time: "09:30", category: "Focus", done: false },
-    { id: "b3", title: "Client / Team Follow-Ups", time: "13:30", category: "Growth", done: false },
-    { id: "b4", title: "Cashflow / Metrics Quick Review", time: "17:00", category: "Ops", done: false },
-    { id: "b5", title: "Shut Down & Log Next-Day Wins", time: "19:00", category: "Reset", done: false }
-  ],
-  "All-Rounder": [
-    { id: "a1", title: "Hydrate + 5-Min Mobility", time: "07:00", category: "Health", done: true },
-    { id: "a2", title: "Primary Deep Work Sprint", time: "09:00", category: "Focus", done: false },
-    { id: "a3", title: "Skill Building / Reading (30 min)", time: "16:30", category: "Growth", done: false },
-    { id: "a4", title: "Personal Admin & Quick Tidy", time: "19:00", category: "Life", done: false },
-    { id: "a5", title: "Wind Down Without Screens", time: "22:00", category: "Rest", done: false }
-  ]
-};
-
-function escapeHtml(str) {
-  return String(str ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+function avatarSvg(av, size = 44) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="12" fill="${av.bg}"/><circle cx="24" cy="19" r="8" fill="${av.fg}" opacity="0.22"/><text x="24" y="30" text-anchor="middle" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="${av.fg}">${av.label}</text></svg>`;
 }
-
-function generateUserId() {
-  return "USR-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-}
-
-function isBackendConfigured() {
-  return (
-    typeof BACKEND_URL === "string" &&
-    BACKEND_URL.startsWith("https://") &&
-    !BACKEND_URL.includes("YOUR_APPS_SCRIPT_EXEC_URL")
-  );
-}
-
-/* ---- Theme ---- */
-function getTheme() {
-  const saved = localStorage.getItem(STORAGE_KEYS.theme);
-  return VALID_THEMES.includes(saved) ? saved : "professional";
-}
-
-function applyTheme(themeName) {
-  const theme = VALID_THEMES.includes(themeName) ? themeName : "professional";
-  document.documentElement.setAttribute("data-theme", theme);
-  localStorage.setItem(STORAGE_KEYS.theme, theme);
-  document.querySelectorAll("[data-theme-select]").forEach((sel) => {
-    sel.value = theme;
-  });
-  window.dispatchEvent(new CustomEvent("routineos:themechange", { detail: { theme } }));
-}
-
-/* ---- Profile ---- */
-function getProfile() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.profile);
-    if (raw) return JSON.parse(raw);
-  } catch (e) {
-    // ignore corrupt JSON
-  }
+function defaultState() {
   return {
-    userId: generateUserId(),
-    name: "",
-    email: "",
-    avatarId: "astro",
-    persona: "Student",
-    workType: "Study & Daily Habits"
+    name: "", email: "", avatarId: "av1", customPfpData: "", customPfpName: "",
+    theme: "simplistic", wallpaper: "minimal", persona: "Student",
+    workType: PERSONAS["Student"].workTypes[0], customRole: "",
+    tasks: structuredClone(PERSONAS["Student"].tasks),
+    includeRewardEmail: true, lastDelivery: "Ready"
   };
 }
-
-function saveProfile(profile) {
-  const clean = {
-    userId: profile.userId || generateUserId(),
-    name: String(profile.name || "").trim(),
-    email: String(profile.email || "").trim(),
-    avatarId: profile.avatarId || "astro",
-    persona: PERSONA_TEMPLATES[profile.persona] ? profile.persona : "Student",
-    workType: String(profile.workType || "").trim()
-  };
-  localStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(clean));
-  return clean;
+function loadState() {
+  try { return { ...defaultState(), ...(JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}")) }; }
+  catch { return defaultState(); }
 }
-
-function getAvatarById(id) {
-  return AVATARS.find((a) => a.id === id) || AVATARS[0];
+function saveState(s) { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+function computeScore(tasks) {
+  if (!tasks || !tasks.length) return 0;
+  return Math.round((tasks.filter(t => t.done).length / tasks.length) * 100);
 }
-
-/* ---- Tasks ---- */
-function getTasks() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.tasks);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch (e) {
-    // fallback to starter template
-  }
-  const starter = PERSONA_TEMPLATES[getProfile().persona] || PERSONA_TEMPLATES.Student;
-  const cloned = starter.map((t) => ({ ...t }));
-  localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(cloned));
-  return cloned;
-}
-
-function saveTasks(tasks) {
-  localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(tasks));
-  const stats = calculateScore(tasks);
-  if (typeof window.updateChibiMood === "function") {
-    window.updateChibiMood(stats.score);
-  }
-  return stats;
-}
-
-function loadPersonaTemplate(persona) {
-  const template = PERSONA_TEMPLATES[persona] || PERSONA_TEMPLATES.Student;
-  const cloned = template.map((t, i) => ({
-    ...t,
-    id: `${persona.toLowerCase().replace(/[^a-z]/g, "")}-${Date.now()}-${i}`
-  }));
-  saveTasks(cloned);
-  return cloned;
-}
-
-function calculateScore(tasks) {
-  const total = Array.isArray(tasks) ? tasks.length : 0;
-  const completed = total ? tasks.filter((t) => Boolean(t.done)).length : 0;
-  const score = total ? Math.round((completed / total) * 100) : 0;
-  return { completed, total, score };
-}
-
-/* ---- Sync Logs ---- */
-function getSyncLogs() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.logs);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (e) {
-    return [];
-  }
-}
-
-function addSyncLog(entry) {
-  const logs = getSyncLogs();
-  logs.unshift({
-    id: "LOG-" + Date.now(),
-    timestamp: new Date().toISOString(),
-    ...entry
+function validateAndReadPhoto(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) return reject(new Error("Select an image first."));
+    if (!file.type.startsWith("image/")) return reject(new Error("Only image files are supported."));
+    if (file.size > SUITE_CONFIG.MAX_PHOTO_BYTES) return reject(new Error("Photo must be 5 MB or smaller."));
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ""));
+    r.onerror = () => reject(new Error("Failed to read image."));
+    r.readAsDataURL(file);
   });
-  localStorage.setItem(STORAGE_KEYS.logs, JSON.stringify(logs.slice(0, 50)));
-  return logs;
 }
-
-function clearSyncLogs() {
-  localStorage.setItem(STORAGE_KEYS.logs, JSON.stringify([]));
+function generateRoleTodos(roleText) {
+  const clean = (roleText || "Custom Role").trim();
+  const blocks = [
+    `${clean}: Core deliverable sprint`,
+    `${clean}: Stakeholder / resource check`,
+    `${clean}: Quality verification`,
+    `${clean}: Hand-off & wrap-up`
+  ];
+  return blocks.map((title, i) => ({
+    id: `role-${Date.now()}-${i}`, title, time: `${String(9 + i * 2).padStart(2, "0")}:00`, done: false, emergencyMin: 0
+  }));
 }
-
-/* ---- Backend Dispatch (CORS-safe x-www-form-urlencoded + no-cors) ---- */
-async function sendToBackend(payloadObj) {
-  const body = `payload=${encodeURIComponent(JSON.stringify(payloadObj))}`;
-  const isLive = isBackendConfigured();
-
-  if (!isLive) {
-    addSyncLog({
-      type: payloadObj.type || "sync",
-      email: payloadObj.email || "(not set)",
-      score: payloadObj.routineScore ?? "-",
-      status: "demo_local",
-      note: "Saved locally (BACKEND_URL not configured yet)",
-      payload: payloadObj
-    });
-    return { ok: true, mode: "demo_local" };
+async function sendGatewayPayload(payload) {
+  const state = loadState();
+  if (SUITE_CONFIG.GATEWAY_URL.includes("REPLACE_WITH_GATEWAY_EXEC_URL")) {
+    state.lastDelivery = "Local preview ready (connect gateway URL to send email)";
+    saveState(state);
+    return { ok: false, label: state.lastDelivery };
   }
-
   try {
-    await fetch(BACKEND_URL, {
-      method: "POST",
-      mode: "no-cors",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
-      },
-      body
-    });
-    addSyncLog({
-      type: payloadObj.type || "sync",
-      email: payloadObj.email || "(not set)",
-      score: payloadObj.routineScore ?? "-",
-      status: "sent_no_cors",
-      note: "Dispatched to Apps Script Web App",
-      payload: payloadObj
-    });
-    return { ok: true, mode: "sent_no_cors" };
-  } catch (err) {
-    addSyncLog({
-      type: payloadObj.type || "sync",
-      email: payloadObj.email || "(not set)",
-      score: payloadObj.routineScore ?? "-",
-      status: "error",
-      note: err && err.message ? err.message : "Network error",
-      payload: payloadObj
-    });
-    return { ok: false, mode: "error", error: err };
+    const form = new URLSearchParams();
+    form.set("payload", JSON.stringify(payload));
+    await fetch(SUITE_CONFIG.GATEWAY_URL, { method: "POST", mode: "no-cors", body: form });
+    state.lastDelivery = "Digest dispatched";
+    saveState(state);
+    return { ok: true, label: state.lastDelivery };
+  } catch {
+    state.lastDelivery = "Saved locally; retry sync when online";
+    saveState(state);
+    return { ok: false, label: state.lastDelivery };
   }
 }
-
-/* ---- Toasts ---- */
-function showToast(message) {
-  let container = document.querySelector(".toast-container");
-  if (!container) {
-    container = document.createElement("div");
-    container.className = "toast-container";
-    document.body.appendChild(container);
-  }
-  const el = document.createElement("div");
-  el.className = "toast";
-  el.textContent = message;
-  container.appendChild(el);
-  setTimeout(() => {
-    el.remove();
-  }, 3200);
+function renderRewardCard(el, name, score) {
+  const safe = (name || "Friend").replace(/[<>&"]/g, "");
+  el.innerHTML = `<div class="reward-box"><div class="cat-bounce">(=^･ω･^=)ﾉ♪</div><strong>Reward unlocked for ${safe}!</strong><p class="muted">Score ${score}% · Personalized [name] jingle ready.</p><button type="button" class="btn" id="playSongBtn">Play [name] Song</button></div>`;
+  el.querySelector("#playSongBtn").onclick = () => AudioFX.playRewardSong();
 }
-
-/* ---- Initialize Theme Immediately ---- */
-applyTheme(getTheme());
-document.addEventListener("DOMContentLoaded", () => {
-  applyTheme(getTheme());
-});
+function wireCompanionLink() {
+  const el = document.getElementById("companionLink");
+  if (!el) return;
+  if (SUITE_CONFIG.COMPANION_URL.includes("REPLACE_WITH_SECOND_WEBSITE_URL")) {
+    el.href = "#";
+    el.title = "Set SUITE_CONFIG.COMPANION_URL in app.js";
+    el.onclick = (e) => { e.preventDefault(); alert("Add your second website URL in SUITE_CONFIG.COMPANION_URL inside app.js."); };
+  } else {
+    el.href = SUITE_CONFIG.COMPANION_URL;
+  }
+}

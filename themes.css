@@ -1,61 +1,31 @@
-/* RoutineOS — Theme Definitions (IP-Safe Original Palettes) */
-
-/* 1. Anime (Neon Dusk & Cyber Sakura) */
-html[data-theme="anime"] {
-  --bg: #0d0b1a;
-  --bg-elevated: #17132e;
-  --surface: rgba(25, 20, 49, 0.86);
-  --surface-hover: rgba(38, 30, 74, 0.94);
-  --text: #faf5ff;
-  --text-muted: #c4b5fd;
-  --border: rgba(255, 79, 154, 0.28);
-  --accent: #ff4f9a;
-  --accent-2: #38bdf8;
-  --accent-soft: rgba(255, 79, 154, 0.16);
-  --accent-glow: rgba(255, 79, 154, 0.38);
+[data-theme="simplistic"] {
+  --bg: #07080a; --surface: #111318; --surface-2: #171a21;
+  --border: #262b36; --text: #f3f4f6; --muted: #9ca3af;
+  --accent: #e5e7eb; --accent-ink: #07080a; --radius: 12px;
 }
-
-/* 2. Marvel-inspired Heroic Vanguard (Crimson & Brushed Gold — original framing) */
-html[data-theme="marvel"] {
-  --bg: #0c111d;
-  --bg-elevated: #161d2f;
-  --surface: rgba(22, 29, 47, 0.88);
-  --surface-hover: rgba(35, 45, 70, 0.94);
-  --text: #f8fafc;
-  --text-muted: #cbd5e1;
-  --border: rgba(239, 68, 68, 0.28);
-  --accent: #ef4444;
-  --accent-2: #f59e0b;
-  --accent-soft: rgba(239, 68, 68, 0.16);
-  --accent-glow: rgba(239, 68, 68, 0.36);
+[data-theme="anime"] {
+  --bg: #090614; --surface: rgba(20, 14, 40, 0.88); --surface-2: rgba(34, 22, 66, 0.92);
+  --border: #7c3aed; --text: #f5f3ff; --muted: #c4b5fd;
+  --accent: #22d3ee; --accent-ink: #06131a; --radius: 18px;
 }
-
-/* 3. Simplistic (Calm Nordic Sage) */
-html[data-theme="simplistic"] {
-  --bg: #111315;
-  --bg-elevated: #1a1e21;
-  --surface: rgba(26, 30, 33, 0.9);
-  --surface-hover: rgba(36, 42, 46, 0.95);
-  --text: #f3f4f6;
-  --text-muted: #9ca3af;
-  --border: rgba(156, 163, 175, 0.22);
-  --accent: #34d399;
-  --accent-2: #2dd4bf;
-  --accent-soft: rgba(52, 211, 153, 0.14);
-  --accent-glow: rgba(52, 211, 153, 0.28);
+[data-theme="marvel"] {
+  --bg: #0c090a; --surface: rgba(26, 14, 16, 0.92); --surface-2: rgba(42, 20, 24, 0.94);
+  --border: #dc2626; --text: #fef2f2; --muted: #fca5a5;
+  --accent: #f59e0b; --accent-ink: #1a0d02; --radius: 6px;
 }
-
-/* 4. Professional (Executive Cobalt) */
-html[data-theme="professional"] {
-  --bg: #0b1220;
-  --bg-elevated: #111a2e;
-  --surface: rgba(17, 26, 46, 0.88);
-  --surface-hover: rgba(27, 40, 68, 0.94);
-  --text: #f1f5f9;
-  --text-muted: #94a3b8;
-  --border: rgba(96, 165, 250, 0.22);
-  --accent: #60a5fa;
-  --accent-2: #818cf8;
-  --accent-soft: rgba(96, 165, 250, 0.15);
-  --accent-glow: rgba(96, 165, 250, 0.34);
+[data-theme="cafe"] {
+  --bg: #120c08; --surface: rgba(32, 22, 15, 0.9); --surface-2: rgba(49, 34, 23, 0.94);
+  --border: #b45309; --text: #fef3c7; --muted: #fcd34d;
+  --accent: #f59e0b; --accent-ink: #1f1307; --radius: 16px;
 }
+[data-theme="professional"] {
+  --bg: #0b1118; --surface: #111b26; --surface-2: #182636;
+  --border: #2b3f54; --text: #e6edf3; --muted: #9fb3c8;
+  --accent: #38bdf8; --accent-ink: #061521; --radius: 10px;
+}
+#bgCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none; }
+#wallpaperLayer { position: fixed; inset: 0; z-index: -3; pointer-events: none; background-size: cover; background-position: center; transition: opacity 0.35s ease; }
+.chibi-dock { position: fixed; right: 18px; bottom: 18px; z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.chibi-bubble { background: var(--surface-2); border: 1px solid var(--border); padding: 8px 12px; border-radius: 12px; font-size: 12px; max-width: 230px; }
+.chibi-btn { background: transparent; border: none; cursor: pointer; padding: 0; transition: transform 0.2s ease; }
+.chibi-btn:hover { transform: translateY(-4px) scale(1.04); }
